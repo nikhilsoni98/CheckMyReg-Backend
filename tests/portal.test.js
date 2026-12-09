@@ -361,4 +361,22 @@ test('health check, root status, and strict CORS origin enforcement', async () =
     .set('Origin', 'https://untrusted-site.example.net');
   assert.equal(blockedCors.status, 403);
   assert.equal(blockedCors.body.code, 'CORS_NOT_ALLOWED');
+
+  // Preflight OPTIONS and Render X-Forwarded-For proxy header compatibility
+  const preflight = await request(app)
+    .options('/api/auth/login')
+    .set('Origin', 'https://portal.example.com')
+    .set('Access-Control-Request-Method', 'POST')
+    .set('Access-Control-Request-Headers', 'content-type,x-requested-with');
+  assert.equal(preflight.status, 204);
+  assert.equal(
+    preflight.headers['access-control-allow-origin'],
+    'https://portal.example.com'
+  );
+  assert.equal(preflight.headers['access-control-allow-credentials'], 'true');
+
+  const proxiedPublic = await request(app)
+    .get('/api/public/records/invalid_short')
+    .set('X-Forwarded-For', '203.0.113.10');
+  assert.equal(proxiedPublic.status, 404);
 });
