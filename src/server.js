@@ -13,8 +13,8 @@ async function bootstrap() {
     await getPortalSettings();
 
     const app = createApp();
-    const server = app.listen(env.PORT, () => {
-      logger.info(`Server running on port ${env.PORT} (${env.NODE_ENV})`);
+    const server = app.listen(env.PORT, '0.0.0.0', () => {
+      logger.info(`Server running on 0.0.0.0:${env.PORT} (${env.NODE_ENV})`);
     });
 
     const shutdown = async (signal) => {

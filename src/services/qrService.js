@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { env } from '../config/env.js';
 
 export function buildPublicUrl(publicId) {
-  return `${env.PUBLIC_APP_URL}/ru/${publicId}`;
+  return `${env.PUBLIC_SITE_URL}/ru/${publicId}`;
 }
 
 export async function generateQrSvg(publicUrl) {

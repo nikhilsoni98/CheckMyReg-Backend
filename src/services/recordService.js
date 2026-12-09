@@ -97,7 +97,7 @@ function serializeAdminRecord(doc) {
     unpublishedAt: obj.unpublishedAt || null,
     qrCode: {
       generated: Boolean(obj.qrCode?.generated),
-      publicUrl: obj.qrCode?.publicUrl || buildPublicUrl(obj.publicId),
+      publicUrl: buildPublicUrl(obj.publicId),
       generatedAt: obj.qrCode?.generatedAt || null,
     },
     accessProtection: {
@@ -532,9 +532,9 @@ export async function publishRecord(id) {
   const publicUrl = buildPublicUrl(doc.publicId);
   if (!doc.qrCode.generated) {
     doc.qrCode.generated = true;
-    doc.qrCode.publicUrl = publicUrl;
     doc.qrCode.generatedAt = new Date();
   }
+  doc.qrCode.publicUrl = publicUrl;
 
   doc.publicationStatus = 'published';
   doc.publishedAt = new Date();

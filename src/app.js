@@ -10,6 +10,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { verifyOriginForMutations } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { AppError } from './utils/appError.js';
 
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -34,22 +35,35 @@ export function createApp() {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
-          connectSrc: ["'self'"],
+          connectSrc: ["'self'", ...env.ALLOWED_ORIGINS],
           fontSrc: ["'self'", 'data:'],
           objectSrc: ["'none'"],
           frameAncestors: ["'none'"],
         },
       },
-      crossOriginResourcePolicy: { policy: 'same-origin' },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
 
-  app.use(
-    cors({
-      origin: env.CLIENT_ORIGIN,
-      credentials: true,
-    })
-  );
+  const allowedOriginSet = new Set(env.ALLOWED_ORIGINS);
+  const corsOptions = {
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOriginSet.has(normalized)) {
+        return callback(null, true);
+      }
+      return callback(
+        new AppError('Origin not allowed by CORS policy.', 403, 'CORS_NOT_ALLOWED')
+      );
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Requested-With'],
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   if (env.NODE_ENV !== 'test') {
     app.use(morgan(env.isProd ? 'combined' : 'dev'));
@@ -66,14 +80,22 @@ export function createApp() {
   app.use('/api/admin/settings', settingsRoutes);
   app.use('/api/public', publicRoutes);
 
-  // Serve built client static bundle in production when present
+  // Serve built client static bundle when co-located in production; otherwise expose API root status
   const clientDistDir = path.resolve(__dirname, '../../client/dist');
   if (env.isProd && fs.existsSync(path.join(clientDistDir, 'index.html'))) {
     app.use(express.static(clientDistDir, { index: false }));
 
-    app.get(/^\/(?!api\/).*/, (req, res) => {
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
       res.sendFile(path.join(clientDistDir, 'index.html'));
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.json({
+        service: 'checkmyreg-backend',
+        status: 'running',
+        health: '/api/health',
+      });
     });
   }
 

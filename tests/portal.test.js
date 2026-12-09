@@ -9,8 +9,8 @@ process.env.ADMIN_USERNAME = 'admin';
 process.env.ADMIN_PASSWORD = 'StrongTestPassword!99';
 process.env.JWT_SECRET = 'test-jwt-secret-key-at-least-32-chars-long';
 process.env.FIELD_ENCRYPTION_KEY = 'test-field-encryption-key-32-chars-long';
-process.env.PUBLIC_APP_URL = 'https://portal.example.com';
-process.env.CLIENT_ORIGIN = 'https://portal.example.com';
+process.env.PUBLIC_SITE_URL = 'https://portal.example.com';
+process.env.FRONTEND_URL = 'https://portal.example.com';
 
 const { createApp } = await import('../src/app.js');
 const { ensureSingleAdmin } = await import('../src/services/authService.js');
@@ -330,4 +330,31 @@ test('record CRUD, encryption at rest, translation review gate, QR permanence, a
     password: 'UpdatedAdminPassword!2026',
   });
   assert.equal(loginNewPw.status, 200);
+});
+
+test('health check, root status, and strict CORS origin enforcement', async () => {
+  const healthRes = await request(app).get('/api/health');
+  assert.equal(healthRes.status, 200);
+  assert.equal(healthRes.body.status, 'ok');
+  assert.equal(healthRes.body.database, 'connected');
+
+  const rootRes = await request(app).get('/');
+  assert.equal(rootRes.status, 200);
+  assert.equal(rootRes.body.service, 'checkmyreg-backend');
+
+  const allowedCors = await request(app)
+    .get('/api/health')
+    .set('Origin', 'https://portal.example.com');
+  assert.equal(allowedCors.status, 200);
+  assert.equal(
+    allowedCors.headers['access-control-allow-origin'],
+    'https://portal.example.com'
+  );
+  assert.equal(allowedCors.headers['access-control-allow-credentials'], 'true');
+
+  const blockedCors = await request(app)
+    .get('/api/health')
+    .set('Origin', 'https://untrusted-site.example.net');
+  assert.equal(blockedCors.status, 403);
+  assert.equal(blockedCors.body.code, 'CORS_NOT_ALLOWED');
 });

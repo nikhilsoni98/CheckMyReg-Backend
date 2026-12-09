@@ -20,8 +20,8 @@ export function verifyOriginForMutations(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     return next();
   }
-  const allowedOrigins = new Set([env.CLIENT_ORIGIN, env.PUBLIC_APP_URL]);
-  const origin = req.get('origin');
+  const allowedOrigins = new Set(env.ALLOWED_ORIGINS);
+  const origin = req.get('origin')?.replace(/\/+$/, '');
   if (origin && !allowedOrigins.has(origin)) {
     return next(new AppError('Cross-origin mutation blocked', 403, 'CSRF_BLOCKED'));
   }

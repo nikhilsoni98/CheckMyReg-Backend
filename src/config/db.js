@@ -16,6 +16,10 @@ export async function connectDatabase(uri) {
     logger.warn('MongoDB disconnected');
   });
 
+  mongoose.connection.on('reconnected', () => {
+    logger.info('MongoDB reconnected');
+  });
+
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 10000,
     maxPoolSize: 10,
