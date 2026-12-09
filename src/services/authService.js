@@ -23,22 +23,38 @@ function signAdminToken(admin) {
 /**
  * Ensures the database contains exactly one administrator account configured via env.
  * Never exposes any API to create additional admin accounts.
+ * Set SYNC_ADMIN_FROM_ENV=true temporarily to update the stored credentials from env.
  */
-export async function ensureSingleAdmin() {
-  const existingCount = await Admin.countDocuments();
-  if (existingCount > 0) {
+export async function ensureSingleAdmin({ forceSync = process.env.SYNC_ADMIN_FROM_ENV === 'true' } = {}) {
+  const existing = await Admin.findOne();
+  const targetUsername = env.ADMIN_USERNAME.trim().toLowerCase();
+
+  if (existing) {
+    if (!forceSync) {
+      return;
+    }
+    existing.username = targetUsername;
+    existing.passwordHash = await hashSecret(env.ADMIN_PASSWORD);
+    existing.failedLoginAttempts = 0;
+    existing.lockUntil = null;
+    existing.tokenVersion += 1;
+    await existing.save();
+
+    logger.info('Synchronized single administrator credentials from environment', {
+      username: targetUsername,
+    });
     return;
   }
 
   const passwordHash = await hashSecret(env.ADMIN_PASSWORD);
   await Admin.create({
-    username: env.ADMIN_USERNAME.toLowerCase(),
+    username: targetUsername,
     passwordHash,
     tokenVersion: 0,
   });
 
   logger.info('Initialized single administrator account', {
-    username: env.ADMIN_USERNAME.toLowerCase(),
+    username: targetUsername,
   });
 }
 

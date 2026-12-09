@@ -43,6 +43,10 @@ test('single admin enforcement & auth session lifecycle', async () => {
   const count = await Admin.countDocuments();
   assert.equal(count, 1);
 
+  // forceSync updates the single admin cleanly without creating duplicates
+  await ensureSingleAdmin({ forceSync: true });
+  assert.equal(await Admin.countDocuments(), 1);
+
   // Unauthenticated admin access blocked
   const unauthRes = await request(app).get('/api/admin/records/stats');
   assert.equal(unauthRes.status, 401);
