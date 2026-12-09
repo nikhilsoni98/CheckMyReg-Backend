@@ -6,10 +6,11 @@ import { AppError } from '../utils/appError.js';
 export const SESSION_COOKIE_NAME = 'admin_session';
 
 export function getCookieOptions() {
+  const secure = env.COOKIE_SECURE || env.COOKIE_SAME_SITE === 'none';
   return {
     httpOnly: true,
-    secure: env.COOKIE_SECURE,
-    sameSite: 'lax',
+    secure,
+    sameSite: env.COOKIE_SAME_SITE,
     path: '/',
     maxAge: 8 * 60 * 60 * 1000,
   };

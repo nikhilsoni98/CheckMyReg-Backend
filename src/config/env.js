@@ -37,6 +37,7 @@ export const env = {
     process.env.COOKIE_SECURE !== undefined
       ? process.env.COOKIE_SECURE === 'true'
       : isProd,
+  COOKIE_SAME_SITE: process.env.COOKIE_SAME_SITE === 'none' ? 'none' : 'lax',
   // Optional translation provider identifier: defaults to built-in free 'dictionary'.
   // Reserved for optional future Google Cloud Translation API integration.
   TRANSLATION_PROVIDER: process.env.TRANSLATION_PROVIDER || 'dictionary',
