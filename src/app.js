@@ -7,7 +7,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
-import { env } from './config/env.js';
+import { env, isLocalhostOrigin } from './config/env.js';
 import { verifyOriginForMutations } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/appError.js';
@@ -50,7 +50,10 @@ export function createApp() {
     origin(origin, callback) {
       if (!origin) return callback(null, true);
       const normalized = origin.replace(/\/+$/, '');
-      if (allowedOriginSet.has(normalized)) {
+      if (
+        allowedOriginSet.has(normalized) ||
+        (!env.isProd && isLocalhostOrigin(normalized))
+      ) {
         return callback(null, true);
       }
       return callback(

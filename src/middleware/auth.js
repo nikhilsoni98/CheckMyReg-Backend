@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
+import { env, isLocalhostOrigin } from '../config/env.js';
 import { Admin } from '../models/Admin.js';
 import { AppError } from '../utils/appError.js';
 
@@ -22,7 +22,11 @@ export function verifyOriginForMutations(req, res, next) {
   }
   const allowedOrigins = new Set(env.ALLOWED_ORIGINS);
   const origin = req.get('origin')?.replace(/\/+$/, '');
-  if (origin && !allowedOrigins.has(origin)) {
+  if (
+    origin &&
+    !allowedOrigins.has(origin) &&
+    !( !env.isProd && isLocalhostOrigin(origin) )
+  ) {
     return next(new AppError('Cross-origin mutation blocked', 403, 'CSRF_BLOCKED'));
   }
   return next();
