@@ -1,17 +1,45 @@
 import { PortalSettings } from '../models/PortalSettings.js';
 import { DEFAULT_PORTAL_SETTINGS } from '../config/defaultSettings.js';
 
+function upgradeLegacyDefaults(doc) {
+  let dirty = false;
+  const ru = doc.branding?.ru;
+  const en = doc.branding?.en;
+
+  if (ru && ru.brandTitle === 'ЧАСТНЫЙ ПОРТАЛ') {
+    doc.branding.ru = {
+      ...DEFAULT_PORTAL_SETTINGS.branding.ru,
+    };
+    dirty = true;
+  }
+
+  if (en && en.brandTitle === 'PRIVATE PORTAL') {
+    doc.branding.en = {
+      ...DEFAULT_PORTAL_SETTINGS.branding.en,
+    };
+    dirty = true;
+  }
+
+  return dirty;
+}
+
 export async function getPortalSettings() {
-  let doc = await PortalSettings.findOne({ key: 'default' }).lean();
+  let doc = await PortalSettings.findOne({ key: 'default' });
   if (!doc) {
     doc = await PortalSettings.create({
       key: 'default',
       requiredFields: DEFAULT_PORTAL_SETTINGS.requiredFields,
       branding: DEFAULT_PORTAL_SETTINGS.branding,
     });
-    doc = doc.toObject();
+    return doc.toObject();
   }
-  return doc;
+
+  if (upgradeLegacyDefaults(doc)) {
+    doc.markModified('branding');
+    await doc.save();
+  }
+
+  return doc.toObject();
 }
 
 export async function updatePortalSettings(payload) {
